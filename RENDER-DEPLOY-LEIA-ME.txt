@@ -1,18 +1,31 @@
-ALCANCE STUDIO 5.1.7 — BACKEND E RENDER
+ALCANCE STUDIO INTELIGENCE 5.4.0 — BACKEND E RENDER
 
-Estrutura:
-- render.yaml na raiz do repositório (Blueprint do Render).
-- backend/marketing-intelligence/api/analyzer_service.py (API FastAPI).
-- backend/marketing-intelligence/api/requirements-analyzer.txt (dependências).
+ESTRUTURA OBRIGATÓRIA NO GITHUB
+- render.yaml: raiz do repositório.
+- backend/marketing-intelligence/api/analyzer_service.py: API FastAPI.
+- backend/marketing-intelligence/api/requirements-analyzer.txt: dependências.
+- modules/inteligencia/config.js: endereço público da API consumido pelo navegador.
 
-O Blueprint define rootDir=backend/marketing-intelligence/api.
-Conecte o Render ao repositório e use New > Blueprint para importar o render.yaml
-da raiz. Se estiver configurando um Web Service manualmente, use o mesmo Root
-Directory, Build Command e Start Command definidos no YAML.
+CONFIGURAÇÃO DO BLUEPRINT
+O render.yaml define:
+- rootDir: backend/marketing-intelligence/api
+- buildCommand: pip install -r requirements-analyzer.txt
+- startCommand: uvicorn analyzer_service:app --host 0.0.0.0 --port $PORT
+- healthCheckPath: /health
 
-Não copie analyzer_service.py para a raiz: ele deve permanecer dentro de api,
-pois o rootDir do serviço aponta para essa pasta.
+IMPLANTAÇÃO
+1. Mantenha cada arquivo no caminho acima; não copie analyzer_service.py para a raiz.
+2. No Render, conecte o repositório e importe o Blueprint a partir do render.yaml na raiz.
+3. Se o serviço já existir, confirme que o Root Directory, Build Command e Start Command correspondem ao YAML.
+4. Após a publicação, teste /health. A resposta esperada inclui status=ok e version=5.4.0.
+5. Teste /api/analyze com um site público e com um ZIP de teste.
 
-O arquivo render.yaml não contém credenciais. Não coloque segredos no GitHub.
-A rota /health precisa ser testada após o deploy; a inclusão do arquivo não
-representa confirmação de implantação ou disponibilidade do serviço.
+SEGURANÇA E LIMITAÇÕES
+- A API valida destinos públicos e revalida cada redirecionamento, limita a leitura de páginas a 2 MB e não executa código recebido no ZIP.
+- Sites que bloqueiam robôs, exigem autenticação ou dependem de JavaScript podem não ser analisáveis; nesse caso, use o ZIP.
+- Nunca coloque service_role, senhas ou segredos OAuth em arquivos públicos do GitHub.
+- A chave publishable do Supabase pode estar no cliente conforme seu modelo de segurança; políticas RLS continuam obrigatórias.
+- As métricas atuais usam SQLite no caminho ANALYTICS_DB (padrão /var/data/alcance_studio_analytics.sqlite3). Para persistência após reinicializações no Render, configure um Persistent Disk montado em /var/data ou migre o armazenamento para banco gerenciado. Sem disco persistente, não trate o histórico SQLite como armazenamento durável.
+- O endpoint /health confirma que o processo responde; não comprova que análise de URLs, ZIP, autenticação, métricas ou publicação social estejam homologadas.
+
+A inclusão de arquivos no GitHub não confirma implantação automática. Verifique o deploy e execute os testes funcionais depois de cada alteração.
