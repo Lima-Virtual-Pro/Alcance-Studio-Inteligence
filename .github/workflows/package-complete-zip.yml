@@ -14,11 +14,11 @@ jobs:
       - name: Build complete source archive
         run: |
           mkdir -p dist
-          zip -qr dist/Alcance-Studio-Inteligence-5.4.1-completo.zip . \
+          zip -qr dist/Alcance-Studio-Inteligence-5.4.2-completo.zip . \
             -x ".git/*" ".github/*" "dist/*" "*.log"
       - uses: actions/upload-artifact@v4
         with:
-          name: Alcance-Studio-Inteligence-5.4.1-completo
-          path: dist/Alcance-Studio-Inteligence-5.4.1-completo.zip
+          name: Alcance-Studio-Inteligence-5.4.2-completo
+          path: dist/Alcance-Studio-Inteligence-5.4.2-completo.zip
           if-no-files-found: error
           retention-days: 7
