@@ -1,3 +1,16 @@
+## 5.4.0 — Workspace comercial para autônomos e pequenas operações
+
+- Adicionado Workspace comercial independente da área editorial existente.
+- Cadastro local de clientes com segmento, contato e observações.
+- Planejamento de campanhas com objetivo, público, briefing e data prevista.
+- Fluxo manual de etapas: Planejamento, Em produção, Em aprovação, Aprovada e Concluída.
+- Registro de métricas informadas pelo usuário, identificadas como dados manuais.
+- Exportação do workspace em JSON.
+- Dados do workspace isolados em chave própria do navegador, sem alterar o estado legado de publicações.
+- Integração com navegação principal e identificação da versão 5.4.0.
+
+**Limites da entrega:** os dados deste novo workspace são armazenados localmente neste navegador e não são sincronizados entre dispositivos nem com o Supabase. A aprovação é interna e não equivale à publicação automática. Integrações Meta, cobrança, multiusuário e IA generativa não são acrescentadas por esta etapa. A homologação exige execução do CI e testes funcionais no navegador.
+
 ## 5.3.0 — Biblioteca editorial segmentada e inteligência local ampliada
 
 - Biblioteca local extraída para `alcance-editorial-library.js`, separada da interface para facilitar manutenção e testes.
