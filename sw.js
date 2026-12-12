@@ -1,7 +1,8 @@
-const CACHE_NAME = "alcance-studio-inteligence-5.4.0";
+const CACHE_NAME = "alcance-studio-inteligence-5.4.1";
 const CORE = [
   "./",
   "./index.html",
+  "./config.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
