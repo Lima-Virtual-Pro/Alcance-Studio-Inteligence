@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from bs4 import BeautifulSoup
 
-app = FastAPI(title="DivulgaCerto Product Intelligence API", version="2.2.1")
+app = FastAPI(title="Alcance Studio Inteligence API", version="2.2.1")
 app.add_middleware(CORSMiddleware, allow_origins=["https://lima-virtual-pro.github.io", "https://motoforce.github.io", "https://onsitelimavirtual.github.io"], allow_methods=["POST", "GET"], allow_headers=["*"])
 MAX_ZIP = 50 * 1024 * 1024
 MAX_SITE = 2 * 1024 * 1024
@@ -39,7 +39,7 @@ def public_url(raw: str) -> str:
 
 async def fetch_site(url: str) -> tuple[str,str]:
     url = public_url(url)
-    headers = {'User-Agent':'DivulgaCertoProductAnalyzer/2.1 (+public-site-analysis)', 'Accept':'text/html,text/plain;q=0.9'}
+    headers = {'User-Agent':'AlcanceStudioInteligenceAnalyzer/2.1 (+public-site-analysis)', 'Accept':'text/html,text/plain;q=0.9'}
     try:
         async with httpx.AsyncClient(timeout=12, follow_redirects=False, headers=headers) as client:
             r = await client.get(url)
