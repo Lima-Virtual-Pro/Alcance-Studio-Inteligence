@@ -1,4 +1,4 @@
-"""API opcional do DivulgaCerto 2.1 para análise de sites e arquivos ZIP.
+"""API do Alcance Studio Inteligence 5.4 para análise de sites e arquivos ZIP.
 Não executa código recebido nem extrai arquivos para o sistema de arquivos.
 """
 from __future__ import annotations
@@ -21,43 +21,109 @@ TEXT_EXTS = {'.html','.htm','.txt','.md','.json','.js','.jsx','.ts','.tsx','.css
 class UnsafeTarget(Exception): pass
 
 def public_url(raw: str) -> str:
+    """Valida URL pública e bloqueia destinos locais/privados antes de cada conexão."""
     try:
-        u = urlparse(raw.strip())
-        if u.scheme not in ('http','https') or not u.hostname or u.username or u.password:
-            raise ValueError()
-        host = u.hostname.lower()
-        if host in {'localhost','localhost.localdomain'} or host.endswith('.local'):
-            raise ValueError()
-        infos = socket.getaddrinfo(host, u.port or (443 if u.scheme=='https' else 80), type=socket.SOCK_STREAM)
-        if not infos: raise ValueError()
+        value = raw.strip()
+        u = urlparse(value)
+        if u.scheme not in ("http", "https") or not u.hostname or u.username or u.password:
+            raise ValueError("URL inválida")
+        host = u.hostname.rstrip(".").lower()
+        if host in {"localhost", "localhost.localdomain"} or host.endswith((".local", ".internal")):
+            raise ValueError("Host local")
+        port = u.port or (443 if u.scheme == "https" else 80)
+        if port not in (80, 443):
+            raise ValueError("Porta não permitida")
+        # Resolve todos os endereços e rejeita o host se qualquer resposta não for pública.
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        if not infos:
+            raise ValueError("DNS sem resultados")
         for info in infos:
-            ip = ipaddress.ip_address(info[4][0])
-            if not ip.is_global: raise ValueError()
-        return raw.strip()
-    except Exception:
-        raise UnsafeTarget('Endereço inválido ou destino não público. Informe um site público HTTP/HTTPS.')
+            ip = ipaddress.ip_address(info[4][0].split("%", 1)[0])
+            if not ip.is_global:
+                raise ValueError("Destino não público")
+        return value
+    except Exception as exc:
+        raise UnsafeTarget(
+            "Endereço inválido ou destino não público. Use um site HTTP/HTTPS acessível publicamente."
+        ) from exc
 
-async def fetch_site(url: str) -> tuple[str,str]:
-    url = public_url(url)
-    headers = {'User-Agent':'AlcanceStudioInteligenceAnalyzer/2.1 (+public-site-analysis)', 'Accept':'text/html,text/plain;q=0.9'}
+
+async def fetch_site(url: str) -> tuple[str, str]:
+    """Busca HTML/texto, validando cada redirecionamento e limitando bytes recebidos."""
+    from urllib.parse import urljoin
+
+    current = public_url(url)
+    headers = {
+        "User-Agent": "AlcanceStudioInteligenceAnalyzer/5.4 (+public-site-analysis)",
+        "Accept": "text/html, text/plain;q=0.9",
+    }
+    timeout = httpx.Timeout(12.0, connect=6.0)
     try:
-        async with httpx.AsyncClient(timeout=12, follow_redirects=False, headers=headers) as client:
-            r = await client.get(url)
-            if r.status_code in (301,302,303,307,308):
-                loc = r.headers.get('location')
-                if not loc: raise HTTPException(422,'O site redirecionou sem informar destino.')
-                from urllib.parse import urljoin
-                dest = public_url(urljoin(url,loc))
-                r = await client.get(dest)
-            r.raise_for_status()
-            if len(r.content) > MAX_SITE: raise HTTPException(413,'A página excede o limite de análise de 2 MB.')
-            ctype = r.headers.get('content-type','')
-            if 'html' not in ctype and 'text' not in ctype:
-                raise HTTPException(415,'O endereço não retornou uma página HTML ou texto analisável.')
-            return str(r.url), r.text
-    except HTTPException: raise
-    except UnsafeTarget as e: raise HTTPException(422,str(e))
-    except Exception as e: raise HTTPException(502,'Não foi possível acessar o site. Verifique o endereço, a disponibilidade e se ele permite acesso público.')
+        async with httpx.AsyncClient(
+            timeout=timeout, follow_redirects=False, headers=headers, trust_env=False
+        ) as client:
+            for hop in range(6):
+                # Revalida o destino em toda iteração, inclusive após redirecionamentos.
+                current = public_url(current)
+                async with client.stream("GET", current) as response:
+                    if response.status_code in (301, 302, 303, 307, 308):
+                        location = response.headers.get("location")
+                        if not location:
+                            raise HTTPException(422, "O site redirecionou sem informar o destino.")
+                        if hop >= 5:
+                            raise HTTPException(502, "O site excedeu o limite de 5 redirecionamentos.")
+                        current = urljoin(current, location)
+                        continue
+
+                    if response.status_code in (401, 403, 406, 429):
+                        raise HTTPException(
+                            422,
+                            f"O site recusou a leitura automatizada (HTTP {response.status_code}). "
+                            "Tente enviar o ZIP do material público.",
+                        )
+                    if response.status_code >= 400:
+                        raise HTTPException(
+                            502, f"O site respondeu com HTTP {response.status_code}."
+                        )
+
+                    content_type = response.headers.get("content-type", "").lower()
+                    if "html" not in content_type and "text" not in content_type:
+                        raise HTTPException(
+                            415, "O endereço não retornou uma página HTML ou texto analisável."
+                        )
+                    declared_size = response.headers.get("content-length")
+                    if declared_size and declared_size.isdigit() and int(declared_size) > MAX_SITE:
+                        raise HTTPException(413, "A página excede o limite de análise de 2 MB.")
+
+                    chunks = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        chunks.extend(chunk)
+                        if len(chunks) > MAX_SITE:
+                            raise HTTPException(413, "A página excede o limite de análise de 2 MB.")
+                    encoding = response.encoding or "utf-8"
+                    try:
+                        page = bytes(chunks).decode(encoding, errors="replace")
+                    except LookupError:
+                        page = bytes(chunks).decode("utf-8", errors="replace")
+                    return str(response.url), page
+
+            raise HTTPException(502, "Não foi possível concluir os redirecionamentos do site.")
+    except HTTPException:
+        raise
+    except UnsafeTarget as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except httpx.TimeoutException as exc:
+        raise HTTPException(
+            504, "Tempo esgotado ao acessar o site. Tente novamente ou envie o ZIP."
+        ) from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            502, "Falha de conexão ou DNS ao acessar o site. Verifique a URL ou envie o ZIP."
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            502, "Falha inesperada durante a leitura do site. Envie o ZIP se o problema persistir."
+        ) from exc
 
 def clean_text(s: str) -> str:
     return re.sub(r'\s+',' ',unescape(s or '')).strip()
@@ -136,11 +202,11 @@ def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
     if not name and evidence: name=evidence[0]['text'][:90]
 
     type_rules=[
-      ('software/aplicativo',r'\b(app|aplicativo|software|sistema|plataforma|dashboard|painel|saas)\\b'),
-      ('curso digital',r'\b(curso|aulas|módulo|modulo|aprenda|capacitação|treinamento)\\b'),
-      ('e-book/material digital',r'\b(e-book|ebook|livro digital|apostila|pdf)\\b'),
-      ('serviço profissional',r'\b(consultoria|mentoria|assessoria|serviço|servico)\\b'),
-      ('produto físico',r'\b(produto físico|produto fisico|frete|estoque|tamanho|material)\\b')]
+      ('software/aplicativo',r'\b(app|aplicativo|software|sistema|plataforma|dashboard|painel|saas)\b'),
+      ('curso digital',r'\b(curso|aulas|módulo|modulo|aprenda|capacitação|treinamento)\b'),
+      ('e-book/material digital',r'\b(e-book|ebook|livro digital|apostila|pdf)\b'),
+      ('serviço profissional',r'\b(consultoria|mentoria|assessoria|serviço|servico)\b'),
+      ('produto físico',r'\b(produto físico|produto fisico|frete|estoque|tamanho|material)\b')]
     scores=[(label,len(re.findall(pattern,lower,flags=re.I))) for label,pattern in type_rules]
     top_score=max((score for _,score in scores),default=0)
     product_type=max(scores,key=lambda x:x[1])[0] if top_score else 'não identificado'
@@ -166,12 +232,12 @@ def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
     confirmed=clean_confirmed[:30]
 
     patterns={
-      'publico':r'\b(público|publico|para quem|empreendedor|professor|aluno|empresa|profissional|família|familia)\\b',
-      'preco':r'\b(preço|preco|r\\$|parcelamento|grátis|gratis|gratuito|mensalidade|assinatura)\\b',
-      'beneficio':r'\b(benefício|beneficio|resultado|economize|aumente|reduza|aprenda|melhore|ganhe tempo)\\b',
-      'prova':r'\b(depoimento|avaliação|avaliacao|case|estudo de caso|certificado|comprovado|clientes)\\b',
-      'cta':r'\b(comprar|assinar|contratar|saiba mais|fale conosco|entre em contato|comece agora|inscreva-se)\\b',
-      'canal':r'\b(whatsapp|instagram|facebook|linkedin|youtube|tiktok|e-mail|email|telefone)\\b'
+      'publico':r'\b(público|publico|para quem|empreendedor|professor|aluno|empresa|profissional|família|familia)\b',
+      'preco':r'\b(preço|preco|r\$|parcelamento|grátis|gratis|gratuito|mensalidade|assinatura)\b',
+      'beneficio':r'\b(benefício|beneficio|resultado|economize|aumente|reduza|aprenda|melhore|ganhe tempo)\b',
+      'prova':r'\b(depoimento|avaliação|avaliacao|case|estudo de caso|certificado|comprovado|clientes)\b',
+      'cta':r'\b(comprar|assinar|contratar|saiba mais|fale conosco|entre em contato|comece agora|inscreva-se)\b',
+      'canal':r'\b(whatsapp|instagram|facebook|linkedin|youtube|tiktok|e-mail|email|telefone)\b'
     }
     signals={key:[e['text'][:260] for e in evidence if re.search(pattern,e['text'],flags=re.I)][:8] for key,pattern in patterns.items()}
     inferences=[]
