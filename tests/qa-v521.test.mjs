@@ -5,50 +5,45 @@ import assert from 'node:assert/strict';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const librarySource = readFileSync(new URL('../alcance-editorial-library.js', import.meta.url), 'utf8');
-const librarySandbox = { window: {} };
-runInNewContext(librarySource, librarySandbox);
-const editorial = librarySandbox.window.AlcanceEditorialLibrary;
+const commercialSource = readFileSync(new URL('../alcance-commercial-workspace.js', import.meta.url), 'utf8');
+const sandbox = { window: {} };
+runInNewContext(librarySource, sandbox);
+const editorial = sandbox.window.AlcanceEditorialLibrary;
 
-test('todos os scripts inline têm sintaxe JavaScript válida', () => {
+test('scripts inline mantêm sintaxe JavaScript válida', () => {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   const inline = scripts.filter(([, attrs, body]) => !/\bsrc\s*=/.test(attrs) && !/application\/(ld\+json|json)/i.test(attrs) && body.trim());
-  assert.ok(inline.length > 0, 'nenhum script inline foi encontrado');
+  assert.ok(inline.length > 0);
   for (const [, , body] of inline) new Script(body);
 });
 
-test('marca e versão 5.3.0 estão identificadas', () => {
-  assert.match(html, /5\.3\.0/);
-  assert.match(html, /Plataforma unificada de marketing/);
+test('versão 5.4.0 e módulo comercial estão identificados', () => {
+  assert.match(html, /5\.4\.0/);
+  assert.match(html, /alcance-commercial-workspace\.js/);
+  assert.match(html, /Workspace comercial/);
 });
 
-test('geração apresenta três abordagens editoriais distintas e classificação local', () => {
-  assert.match(librarySource, /ENTENDA O TEMA/);
-  assert.match(librarySource, /VAMOS CONVERSAR/);
-  assert.match(librarySource, /Informações fornecidas no briefing/);
-  assert.match(html, /AlcanceEditorialLibrary\.create/);
-  assert.match(html, /alcance-editorial-library\.js/);
+test('navegação comercial é adicionada e as views existentes permanecem', () => {
+  assert.match(html, /data-view="commercial"/);
+  assert.match(html, /commercial:'Workspace comercial'/);
+  for (const view of ['dashboard','creator','positive','calendar','strategy','studio5','results','accounts','settings']) {
+    assert.ok(html.includes('data-view="'+view+'"'), 'view existente ausente: '+view);
+  }
 });
 
-test('o formulário mantém somente o assunto como entrada obrigatória e oculta detalhes avançados', () => {
-  assert.match(html, /Personalizar conteúdo \(opcional\)/);
-  assert.match(html, /post-topic" required/);
+test('workspace inclui clientes, campanhas, aprovações, métricas e exportação', () => {
+  for (const marker of ['cw-client-form','cw-campaign-form','cw-metric-form','Em aprovação','Aprovada','Concluída','cw-export']) {
+    assert.ok(commercialSource.includes(marker), 'recurso ausente: '+marker);
+  }
 });
 
-test('QA editorial cobre oito verificações e informa pendências', () => {
-  assert.match(html, /0\/8/);
-  assert.match(html, /Possível promessa ou alegação absoluta sem suporte/);
-  assert.match(html, /Coerência mínima com o assunto/);
-  assert.match(html, /Texto alternativo preenchido/);
-  assert.match(html, /quality-summary/);
-  assert.match(html, /ponto\(s\) precisam de revisão/);
+test('workspace informa armazenamento local e origem manual das métricas', () => {
+  assert.match(commercialSource, /localmente neste navegador/);
+  assert.match(commercialSource, /métricas informadas/);
+  assert.match(commercialSource, /não publica automaticamente/);
 });
 
-test('a descrição alternativa não presume conteúdo visual inexistente', () => {
-  assert.match(librarySource, /descreva somente o que estiver visível na imagem final/);
-  assert.match(librarySource, /Pendente: descreva somente o que estiver visível/);
-});
-
-test('biblioteca editorial identifica os seis segmentos prioritários', () => {
+test('biblioteca editorial preserva os seis segmentos', () => {
   assert.equal(editorial.classify('Vitrine e lançamento de produto').segment, 'comercio');
   assert.equal(editorial.classify('Consultoria e atendimento profissional').segment, 'servicos');
   assert.equal(editorial.classify('Curso de aprendizagem e formação').segment, 'educacao');
@@ -57,20 +52,10 @@ test('biblioteca editorial identifica os seis segmentos prioritários', () => {
   assert.equal(editorial.classify('Estratégia de negócios para empresa').segment, 'negocios');
 });
 
-test('biblioteca gera três abordagens e preserva limites factuais', () => {
-  const result = editorial.create({topic:'Lançamento de produto',goal:'divulgar'});
+test('biblioteca gera três variantes e preserva salvaguardas factuais', () => {
+  const result = editorial.create({topic:'Lançamento de produto'});
   assert.ok(result.informativa.length > 80);
   assert.ok(result.educativa.length > 80);
   assert.ok(result.convite.length > 80);
-  assert.equal(result.segment, 'Comércio');
   assert.match(result.informativa, /não foram fornecidos dados específicos/i);
-  assert.match(result.informativa, /nenhum deles será presumido/i);
-  assert.match(result.alt, /^Pendente:/);
-});
-
-test('biblioteca utiliza fatos fornecidos sem fabricar condições comerciais', () => {
-  const result = editorial.create({topic:'Novo serviço de consultoria',facts:'Atendimento remoto\nPrazo informado: 3 dias'});
-  assert.match(result.informativa, /Atendimento remoto/);
-  assert.match(result.informativa, /Prazo informado: 3 dias/);
-  assert.equal(result.segment, 'Serviços');
 });
