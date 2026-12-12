@@ -17,7 +17,7 @@ test('todos os scripts inline têm sintaxe JavaScript válida', () => {
 });
 
 test('marca e versão 5.3.0 estão identificadas', () => {
-  assert.match(html, /5\.2\.2/);
+  assert.match(html, /5\.3\.0/);
   assert.match(html, /Plataforma unificada de marketing/);
 });
 
