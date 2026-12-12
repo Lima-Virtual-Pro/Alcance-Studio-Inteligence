@@ -22,11 +22,11 @@ test('marca e versão 5.2.2 estão identificadas', () => {
 });
 
 test('geração apresenta três abordagens editoriais distintas e classificação local', () => {
-  assert.match(html, /INFORMAÇÃO/);
-  assert.match(html, /ENTENDA O TEMA/);
-  assert.match(html, /CONVERSA ABERTA/);
-  assert.match(html, /Público pretendido/);
-  assert.match(html, /Informações fornecidas no briefing/);
+  assert.match(librarySource, /INFORMAÇÃO/);
+  assert.match(librarySource, /ENTENDA O TEMA/);
+  assert.match(librarySource, /VAMOS CONVERSAR/);
+  assert.match(librarySource, /Público:/);
+  assert.match(librarySource, /Informações fornecidas no briefing/);
   assert.match(html, /AlcanceEditorialLibrary\.create/);
   assert.match(html, /alcance-editorial-library\.js/);
 });
@@ -46,8 +46,8 @@ test('QA editorial cobre oito verificações e informa pendências', () => {
 });
 
 test('a descrição alternativa não presume conteúdo visual inexistente', () => {
-  assert.match(html, /descreva somente o que estiver visível na imagem final/);
-  assert.match(html, /Descrição da imagem real/);
+  assert.match(librarySource, /descreva somente o que estiver visível na imagem final/);
+  assert.match(librarySource, /Pendente: descreva somente o que estiver visível/);
 });
 
 test('biblioteca editorial identifica os seis segmentos prioritários', () => {
