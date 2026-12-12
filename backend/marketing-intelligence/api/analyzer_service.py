@@ -278,7 +278,7 @@ class ConversionEvent(BaseModel):
 
 @app.post('/webhooks/conversion')
 def conversion_webhook(payload: ConversionEvent, x_webhook_secret: str | None = Header(default=None)):
-    secret = os.getenv('DIVULGACERTO_WEBHOOK_SECRET', '')
+    secret = os.getenv('ALCANCE_STUDIO_WEBHOOK_SECRET') or os.getenv('DIVULGACERTO_WEBHOOK_SECRET', '')
     if not secret or not x_webhook_secret or not __import__('hmac').compare_digest(secret, x_webhook_secret):
         raise HTTPException(status_code=401, detail='Webhook não autorizado')
     if payload.amount < 0 or len(payload.order_id) > 180:
