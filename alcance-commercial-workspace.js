@@ -7,7 +7,7 @@
 const KEY='alcance-studio-commercial-v1';
 const $=(id)=>document.getElementById(id);
 const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toISOString().slice(0,10);\nconst uid=()=>((globalThis.crypto&&typeof crypto.randomUUID==='function')?uid():'cw-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10));
 const fresh=()=>({clients:[],campaigns:[]});
 let data=fresh();
 try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&Array.isArray(raw.clients)&&Array.isArray(raw.campaigns))data={clients:raw.clients.slice(0,500),campaigns:raw.campaigns.slice(0,1000)};}catch(_){}
@@ -85,8 +85,8 @@ function render(){
 const stages=['Planejamento','Em produção','Em aprovação','Aprovada','Concluída'];
 function nextStage(c){const i=stages.indexOf(c.status);c.status=stages[Math.min(i+1,stages.length-1)];}
 function bind(){
- $('cw-client-form').addEventListener('submit',e=>{e.preventDefault();const name=$('cw-client-name').value.trim();if(!name)return;data.clients.push({id:crypto.randomUUID(),name,type:$('cw-client-type').value,contact:$('cw-client-contact').value.trim(),notes:$('cw-client-notes').value.trim()});e.target.reset();save();render();});
- $('cw-campaign-form').addEventListener('submit',e=>{e.preventDefault();const name=$('cw-campaign-name').value.trim();if(!name)return;data.campaigns.push({id:crypto.randomUUID(),name,clientId:$('cw-campaign-client').value,goal:$('cw-campaign-goal').value,date:$('cw-campaign-date').value,audience:$('cw-campaign-audience').value.trim(),brief:$('cw-campaign-brief').value.trim(),status:'Planejamento',metrics:[],createdAt:new Date().toISOString()});e.target.reset();save();render();});
+ $('cw-client-form').addEventListener('submit',e=>{e.preventDefault();const name=$('cw-client-name').value.trim();if(!name)return;data.clients.push({id:uid(),name,type:$('cw-client-type').value,contact:$('cw-client-contact').value.trim(),notes:$('cw-client-notes').value.trim()});e.target.reset();save();render();});
+ $('cw-campaign-form').addEventListener('submit',e=>{e.preventDefault();const name=$('cw-campaign-name').value.trim();if(!name)return;data.campaigns.push({id:uid(),name,clientId:$('cw-campaign-client').value,goal:$('cw-campaign-goal').value,date:$('cw-campaign-date').value,audience:$('cw-campaign-audience').value.trim(),brief:$('cw-campaign-brief').value.trim(),status:'Planejamento',metrics:[],createdAt:new Date().toISOString()});e.target.reset();save();render();});
  $('cw-metric-form').addEventListener('submit',e=>{e.preventDefault();const c=data.campaigns.find(x=>x.id===$('cw-metric-campaign').value);if(!c)return;c.metrics.push({reach:Number($('cw-metric-reach').value),engagement:Number($('cw-metric-engagement').value||0),date:$('cw-metric-date').value});e.target.reset();$('cw-metric-date').value=today();save();render();});
  $('view-commercial').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cwStatus){const c=data.campaigns.find(x=>x.id===b.dataset.cwStatus);if(c){nextStage(c);save();render();}}if(b.dataset.cwDeleteClient){data.clients=data.clients.filter(x=>x.id!==b.dataset.cwDeleteClient);data.campaigns.forEach(c=>{if(c.clientId===b.dataset.cwDeleteClient)c.clientId='';});save();render();}if(b.dataset.cwDeleteCampaign){data.campaigns=data.campaigns.filter(x=>x.id!==b.dataset.cwDeleteCampaign);save();render();}});
  $('cw-export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({schema:1,exportedAt:new Date().toISOString(),...data},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='alcance-workspace-comercial.json';a.click();URL.revokeObjectURL(url);});
