@@ -52,3 +52,11 @@
 - API identifica a versão 5.2.1 no endpoint de saúde.
 
 **Limites conhecidos:** a geração editorial desta etapa usa modelos e regras locais, não um modelo generativo externo. As verificações são heurísticas e não comprovam fatos, direitos autorais, conformidade legal, desempenho comercial ou adequação integral a políticas de plataformas. A revisão humana permanece obrigatória.
+
+
+## 5.4.1 — autenticação e consistência visual
+- Página principal: atalho visível para entrar e acessar a conta.
+- Configuração pública Supabase carregada de `config.js`, sem exigir redigitação em cada navegador.
+- O atalho direciona para o formulário existente de autenticação; mantém o mesmo projeto e sessão.
+- Avisos e identificadores antigos 5.2 atualizados para 5.4.1.
+- Cache PWA atualizado para entregar os arquivos corrigidos.
