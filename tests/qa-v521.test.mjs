@@ -15,6 +15,8 @@ test('scripts inline mantêm sintaxe JavaScript válida', () => {
   const inline = scripts.filter(([, attrs, body]) => !/\bsrc\s*=/.test(attrs) && !/application\/(ld\+json|json)/i.test(attrs) && body.trim());
   assert.ok(inline.length > 0);
   for (const [, , body] of inline) new Script(body);
+  new Script(librarySource);
+  new Script(commercialSource);
 });
 
 test('versão 5.4.0 e módulo comercial estão identificados', () => {
