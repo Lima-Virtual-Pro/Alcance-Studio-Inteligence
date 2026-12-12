@@ -1,4 +1,4 @@
-name: QA Analyzer 5.4.0
+name: QA Analyzer 5.4.1
 on:
   push:
     branches: [main]
