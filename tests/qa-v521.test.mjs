@@ -20,7 +20,7 @@ test('scripts inline mantêm sintaxe JavaScript válida', () => {
 });
 
 test('versão 5.4.1 e módulo comercial estão identificados', () => {
-  assert.match(html, /5\.4\.0/);
+  assert.match(html, /5\.4\.1/);
   assert.match(html, /alcance-commercial-workspace\.js/);
   assert.match(html, /Workspace comercial/);
   assert.match(html, /id="main-account-entry"/);
