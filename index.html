@@ -451,13 +451,13 @@ byId('review-close').addEventListener('click',()=>byId('review-dialog').close())
 
  // ==== 3.0: qualidade e plano editorial. Ideias apenas: não automatiza interações nem publica. ====
  function qualityChecks(content,alt,topic){
-   const text=String(content||'').trim(), normalized=text.toLocaleLowerCase('pt-BR').replace(/[\\s\\p{P}]+/gu,' ');
-   const tags=text.match(/#[\\p{L}\\p{N}_]+/gu)||[];
+   const text=String(content||'').trim(), normalized=text.toLocaleLowerCase('pt-BR').replace(/[\s\p{P}]+/gu,' ');
+   const tags=text.match(/#[\p{L}\p{N}_]+/gu)||[];
    const duplicate=state.posts.some(p=>String(p.content||'').trim().toLocaleLowerCase('pt-BR')===normalized&&normalized.length>0);
    const facts=factLines(generated?.params?.facts||'');
-   const risky=/(garantid[oa]s?|resultado(s)? certo(s)?|100\\s*%|sem risco(s)?|comprovad[oa]s?|nunca falha|o melhor do mercado)/i.test(text);
-   const factualRisk=risky&&!facts.some(f=>f.toLocaleLowerCase('pt-BR').includes(text.match(/(garantid[oa]s?|resultado(s)? certo(s)?|100\\s*%|sem risco(s)?|comprovad[oa]s?|nunca falha|o melhor do mercado)/i)?.[0]?.toLocaleLowerCase('pt-BR')||'\\u0000'));
-   const topicWords=String(topic||'').toLocaleLowerCase('pt-BR').split(/\\s+/).filter(w=>w.length>3);
+   const risky=/(garantid[oa]s?|resultado(s)? certo(s)?|100\s*%|sem risco(s)?|comprovad[oa]s?|nunca falha|o melhor do mercado)/i.test(text);
+   const factualRisk=risky&&!facts.some(f=>f.toLocaleLowerCase('pt-BR').includes(text.match(/(garantid[oa]s?|resultado(s)? certo(s)?|100\s*%|sem risco(s)?|comprovad[oa]s?|nunca falha|o melhor do mercado)/i)?.[0]?.toLocaleLowerCase('pt-BR')||'\u0000'));
+   const topicWords=String(topic||'').toLocaleLowerCase('pt-BR').split(/\s+/).filter(w=>w.length>3);
    const topicMatch=!topicWords.length||topicWords.some(w=>text.toLocaleLowerCase('pt-BR').includes(w));
    const cta=/(salve|comente|conte|compartilhe|acesse|siga|responda|envie|converse|participe|saiba|conheça|consulte|solicite|pergunt[ae])/i.test(text);
    const altOk=!!String(alt||'').trim()&&!/^Pendente:/i.test(String(alt).trim())&&String(alt).trim().length>=12;
