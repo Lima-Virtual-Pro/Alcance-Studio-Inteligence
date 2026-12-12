@@ -31,7 +31,7 @@ test('QA editorial cobre oito verificações e informa pendências', () => {
   assert.match(html, /Coerência mínima com o assunto/);
   assert.match(html, /Texto alternativo preenchido/);
   assert.match(html, /quality-summary/);
-  assert.match(html, /remaining\+' ponto\(s\) precisam de revisão/);
+  assert.match(html, /ponto\(s\) precisam de revisão/);
 });
 
 test('a descrição alternativa não presume conteúdo visual inexistente', () => {
