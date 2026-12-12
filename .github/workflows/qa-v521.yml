@@ -1,4 +1,4 @@
-name: QA Alcance Studio 5.2.1
+name: QA Alcance Studio 5.4.0
 on:
   push:
     branches: [main]
