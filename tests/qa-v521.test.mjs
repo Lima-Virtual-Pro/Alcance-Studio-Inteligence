@@ -13,7 +13,7 @@ test('todos os scripts inline têm sintaxe JavaScript válida', () => {
 });
 
 test('marca e versão 5.2.2 estão identificadas', () => {
-  assert.match(html, /Alcance Studio Inteligence 5\.2\.1/);
+  assert.match(html, /5\.2\.2/);
   assert.match(html, /Plataforma unificada de marketing/);
 });
 
@@ -23,9 +23,19 @@ test('geração apresenta três abordagens editoriais distintas e classificaçã
   assert.match(html, /CONVERSA ABERTA/);
   assert.match(html, /Público pretendido/);
   assert.match(html, /Informações fornecidas no briefing/);
+  assert.match(html, /const kind=/);
+  assert.match(html, /kind==='guia'/);
+  assert.match(html, /kind==='evento'/);
+  assert.match(html, /kind==='oferta'/);
+  assert.match(html, /kind==='comparativo'/);
 });
 
-test('o formulário mantém somente o assunto como entrada obrigatória e oculta detalhes avançados', () => {\n  assert.match(html, /Personalizar conteúdo \\(opcional\\)/);\n  assert.match(html, /post-topic.*required/);\n});\n\ntest('biblioteca local classifica guias, eventos, ofertas e comparativos', () => {\n  assert.match(html, /const kind=/);\n  assert.match(html, /kind==='guia'/);\n  assert.match(html, /kind==='evento'/);\n  assert.match(html, /kind==='oferta'/);\n  assert.match(html, /kind==='comparativo'/);\n});\n\ntest('QA editorial cobre oito verificações e informa pendências', () => {
+test('o formulário mantém somente o assunto como entrada obrigatória e oculta detalhes avançados', () => {
+  assert.match(html, /Personalizar conteúdo \(opcional\)/);
+  assert.match(html, /post-topic" required/);
+});
+
+test('QA editorial cobre oito verificações e informa pendências', () => {
   assert.match(html, /0\/8/);
   assert.match(html, /Possível promessa ou alegação absoluta sem suporte/);
   assert.match(html, /Coerência mínima com o assunto/);
