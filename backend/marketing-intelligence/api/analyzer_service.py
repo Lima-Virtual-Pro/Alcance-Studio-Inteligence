@@ -136,11 +136,11 @@ def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
     if not name and evidence: name=evidence[0]['text'][:90]
 
     type_rules=[
-      ('software/aplicativo',r'\\b(app|aplicativo|software|sistema|plataforma|dashboard|painel|saas)\\b'),
-      ('curso digital',r'\\b(curso|aulas|módulo|modulo|aprenda|capacitação|treinamento)\\b'),
-      ('e-book/material digital',r'\\b(e-book|ebook|livro digital|apostila|pdf)\\b'),
-      ('serviço profissional',r'\\b(consultoria|mentoria|assessoria|serviço|servico)\\b'),
-      ('produto físico',r'\\b(produto físico|produto fisico|frete|estoque|tamanho|material)\\b')]
+      ('software/aplicativo',r'\b(app|aplicativo|software|sistema|plataforma|dashboard|painel|saas)\\b'),
+      ('curso digital',r'\b(curso|aulas|módulo|modulo|aprenda|capacitação|treinamento)\\b'),
+      ('e-book/material digital',r'\b(e-book|ebook|livro digital|apostila|pdf)\\b'),
+      ('serviço profissional',r'\b(consultoria|mentoria|assessoria|serviço|servico)\\b'),
+      ('produto físico',r'\b(produto físico|produto fisico|frete|estoque|tamanho|material)\\b')]
     scores=[(label,len(re.findall(pattern,lower,flags=re.I))) for label,pattern in type_rules]
     top_score=max((score for _,score in scores),default=0)
     product_type=max(scores,key=lambda x:x[1])[0] if top_score else 'não identificado'
@@ -166,12 +166,12 @@ def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
     confirmed=clean_confirmed[:30]
 
     patterns={
-      'publico':r'\\b(público|publico|para quem|empreendedor|professor|aluno|empresa|profissional|família|familia)\\b',
-      'preco':r'\\b(preço|preco|r\\$|parcelamento|grátis|gratis|gratuito|mensalidade|assinatura)\\b',
-      'beneficio':r'\\b(benefício|beneficio|resultado|economize|aumente|reduza|aprenda|melhore|ganhe tempo)\\b',
-      'prova':r'\\b(depoimento|avaliação|avaliacao|case|estudo de caso|certificado|comprovado|clientes)\\b',
-      'cta':r'\\b(comprar|assinar|contratar|saiba mais|fale conosco|entre em contato|comece agora|inscreva-se)\\b',
-      'canal':r'\\b(whatsapp|instagram|facebook|linkedin|youtube|tiktok|e-mail|email|telefone)\\b'
+      'publico':r'\b(público|publico|para quem|empreendedor|professor|aluno|empresa|profissional|família|familia)\\b',
+      'preco':r'\b(preço|preco|r\\$|parcelamento|grátis|gratis|gratuito|mensalidade|assinatura)\\b',
+      'beneficio':r'\b(benefício|beneficio|resultado|economize|aumente|reduza|aprenda|melhore|ganhe tempo)\\b',
+      'prova':r'\b(depoimento|avaliação|avaliacao|case|estudo de caso|certificado|comprovado|clientes)\\b',
+      'cta':r'\b(comprar|assinar|contratar|saiba mais|fale conosco|entre em contato|comece agora|inscreva-se)\\b',
+      'canal':r'\b(whatsapp|instagram|facebook|linkedin|youtube|tiktok|e-mail|email|telefone)\\b'
     }
     signals={key:[e['text'][:260] for e in evidence if re.search(pattern,e['text'],flags=re.I)][:8] for key,pattern in patterns.items()}
     inferences=[]
