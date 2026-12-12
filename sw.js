@@ -1,4 +1,4 @@
-const CACHE_NAME = "alcance-studio-unificado-5.1.7";
+const CACHE_NAME = "alcance-studio-inteligence-5.2";
 const CORE = [
   "./",
   "./index.html",
