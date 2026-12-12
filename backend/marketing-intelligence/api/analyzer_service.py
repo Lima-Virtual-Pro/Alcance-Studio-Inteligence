@@ -110,47 +110,122 @@ def zip_extract(data: bytes) -> tuple[list[dict], list[str]]:
     return entries,names
 
 def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
-    # Deduplicate evidence while preserving traceable source snippets.
+    """Extrai evidências e monta um diagnóstico estruturado sem inventar atributos."""
     seen=set(); evidence=[]
-    for e in entries:
-        t=e['text']
-        k=t.lower()
-        if k not in seen:
-            seen.add(k); evidence.append(e)
+    for item in entries:
+        text_value=clean_text(item.get('text',''))
+        if not text_value: continue
+        key=text_value.casefold()
+        if key not in seen:
+            seen.add(key)
+            evidence.append({**item,'text':text_value})
     corpus=' '.join(e['text'] for e in evidence)
-    lower=corpus.lower()
+    lower=corpus.casefold()
+
+    # Nome: prioriza títulos e cabeçalhos, evitando confundir descrição com nome.
     name=''
-    for e in evidence:
-        if e['kind'] in ('title','meta') and len(e['text'])<120:
-            name=e['text']; break
+    for kind in ('title','h1','og:title'):
+        for e in evidence:
+            if e.get('kind')==kind and 2 < len(e['text']) < 120:
+                name=e['text']; break
+        if name: break
+    if not name:
+        for e in evidence:
+            if e.get('kind')=='meta' and len(e['text'])<100:
+                name=e['text']; break
     if not name and evidence: name=evidence[0]['text'][:90]
-    type_rules=[('software/aplicativo',r'\b(app|aplicativo|software|sistema|plataforma|dashboard|painel)\b'),('curso digital',r'\b(curso|aulas|módulo|modulo|aprenda|capacitação)\b'),('e-book/material digital',r'\b(e-book|ebook|livro digital|apostila|pdf)\b'),('serviço profissional',r'\b(consultoria|mentoria|assessoria|serviço|servico)\b'),('produto físico',r'\b(produto físico|produto fisico|frete|estoque|tamanho|material)\b')]
-    scores=[(label,len(re.findall(pattern,lower))) for label,pattern in type_rules]
-    product_type=max(scores,key=lambda x:x[1])[0] if scores and max(x[1] for x in scores)>0 else 'não identificado'
-    facts=[]
+
+    type_rules=[
+      ('software/aplicativo',r'\\b(app|aplicativo|software|sistema|plataforma|dashboard|painel|saas)\\b'),
+      ('curso digital',r'\\b(curso|aulas|módulo|modulo|aprenda|capacitação|treinamento)\\b'),
+      ('e-book/material digital',r'\\b(e-book|ebook|livro digital|apostila|pdf)\\b'),
+      ('serviço profissional',r'\\b(consultoria|mentoria|assessoria|serviço|servico)\\b'),
+      ('produto físico',r'\\b(produto físico|produto fisico|frete|estoque|tamanho|material)\\b')]
+    scores=[(label,len(re.findall(pattern,lower,flags=re.I))) for label,pattern in type_rules]
+    top_score=max((score for _,score in scores),default=0)
+    product_type=max(scores,key=lambda x:x[1])[0] if top_score else 'não identificado'
+
+    # Separa fatos observáveis de alegações comerciais e inferências.
+    confirmed=[]
     for e in evidence:
-        if e['kind'] in ('title','meta','h1','h2','h3'):
-            facts.append({'claim':e['text'],'evidence':e['source']+' · '+e['kind'],'status':'comprovada no material','basis':'Trecho encontrado na fonte analisada.'})
-    # Extract explicit features from lists and sentences containing feature verbs.
-    feature_terms=('oferece','permite','inclui','contém','possui','disponibiliza','funcionalidade','recurso','módulo','modulo')
+        if e.get('kind') in ('title','meta','h1','h2','h3'):
+            confirmed.append({'claim':e['text'],'evidence':e.get('source','fonte')+' · '+e.get('kind','texto'),
+              'status':'encontrada na fonte','basis':'Trecho textual extraído; não representa validação independente.'})
+    feature_terms=('oferece','permite','inclui','contém','possui','disponibiliza','funcionalidade','recurso','módulo','modulo','você pode','voce pode')
     for e in evidence:
-        if any(term in e['text'].lower() for term in feature_terms) and len(e['text'])<400:
-            facts.append({'claim':e['text'],'evidence':e['source'],'status':'declarada na fonte','basis':'A própria fonte descreve esta característica; não houve teste independente do recurso.'})
-    facts=facts[:24]
+        text_value=e['text']
+        if any(term in text_value.casefold() for term in feature_terms) and len(text_value)<400:
+            confirmed.append({'claim':text_value,'evidence':e.get('source','fonte'),
+              'status':'declarada na fonte','basis':'A fonte descreve esta característica; não houve teste funcional independente.'})
+    # Remove claims repetidas e limita a saída.
+    unique_claims=set(); clean_confirmed=[]
+    for fact in confirmed:
+        k=fact['claim'].casefold()
+        if k not in unique_claims:
+            unique_claims.add(k); clean_confirmed.append(fact)
+    confirmed=clean_confirmed[:30]
+
+    patterns={
+      'publico':r'\\b(público|publico|para quem|empreendedor|professor|aluno|empresa|profissional|família|familia)\\b',
+      'preco':r'\\b(preço|preco|r\\$|parcelamento|grátis|gratis|gratuito|mensalidade|assinatura)\\b',
+      'beneficio':r'\\b(benefício|beneficio|resultado|economize|aumente|reduza|aprenda|melhore|ganhe tempo)\\b',
+      'prova':r'\\b(depoimento|avaliação|avaliacao|case|estudo de caso|certificado|comprovado|clientes)\\b',
+      'cta':r'\\b(comprar|assinar|contratar|saiba mais|fale conosco|entre em contato|comece agora|inscreva-se)\\b',
+      'canal':r'\\b(whatsapp|instagram|facebook|linkedin|youtube|tiktok|e-mail|email|telefone)\\b'
+    }
+    signals={key:[e['text'][:260] for e in evidence if re.search(pattern,e['text'],flags=re.I)][:8] for key,pattern in patterns.items()}
     inferences=[]
-    if product_type!='não identificado': inferences.append({'claim':f'O material parece descrever {product_type}.','basis':'Classificação heurística por palavras encontradas no conteúdo.','confidence':'média' if max(x[1] for x in scores)>1 else 'baixa'})
-    if any(w in lower for w in ('preço','preco','r$','parcelamento','comprar','checkout')): inferences.append({'claim':'Há indícios de oferta comercial ou fluxo de compra.','basis':'Termos comerciais encontrados; não comprovam que o checkout esteja ativo.','confidence':'média'})
-    if any(w in lower for w in ('whatsapp','instagram','facebook','contato')): inferences.append({'claim':'A fonte menciona canais de contato ou divulgação.','basis':'Menções textuais detectadas.','confidence':'baixa'})
+    if product_type!='não identificado':
+        inferences.append({'claim':f'O material apresenta sinais de {product_type}.',
+          'basis':'Classificação por frequência de termos no conteúdo extraído.','confidence':'média' if top_score>=3 else 'baixa'})
+    if signals['preco']:
+        inferences.append({'claim':'Há referências a preço ou condições comerciais.',
+          'basis':'Menções encontradas na fonte; não confirmam checkout ativo.','confidence':'média'})
+    if signals['canal']:
+        inferences.append({'claim':'A fonte apresenta canais de contato ou divulgação.',
+          'basis':'Canais identificados textualmente.','confidence':'baixa'})
+
     pending=[]
-    if not name: pending.append('Nome oficial do produto não foi identificado com segurança.')
-    if not any(e['kind']=='meta' for e in evidence): pending.append('Descrição comercial resumida não foi encontrada em metadados; confirme a proposta do produto.')
-    if not any(w in lower for w in ('preço','preco','r$','valor','gratuito','grátis','gratis')): pending.append('Preço, condições de pagamento e modelo de acesso precisam ser confirmados.')
-    if not any(w in lower for w in ('público','publico','para quem','empreendedor','professor','aluno','empresa')): pending.append('Público-alvo não foi identificado; confirme antes de direcionar anúncios.')
-    if not facts: pending.append('Pouco conteúdo textual foi encontrado. Envie documentação, imagens com texto ou uma descrição manual complementar.')
-    return {'product_name':name or 'Produto não identificado','product_type':product_type,'summary':(evidence[0]['text'] if evidence else 'Não foi possível extrair texto útil das fontes.')[:500], 'confirmed':facts,'inferred':inferences,'pending':pending,'sources':{'site':url,'zip_files':filenames[:80]},'evidence_count':len(evidence),'method':'Extração e classificação heurística local; sem modelo generativo externo nesta API.'}
+    if not name: pending.append('Nome oficial do produto não identificado; informe o nome manualmente.')
+    if not signals['publico']: pending.append('Público-alvo não identificado; confirme antes de direcionar campanhas.')
+    if not signals['preco']: pending.append('Preço e condições comerciais não identificados; confirme antes de publicar ofertas.')
+    if not signals['beneficio']: pending.append('Benefícios concretos não identificados; descreva resultados que possam ser comprovados.')
+    if not signals['prova']: pending.append('Não foram encontradas provas, avaliações ou casos; não invente depoimentos.')
+    if not signals['cta']: pending.append('Chamada para ação não identificada; defina o próximo passo desejado.')
+    if len(evidence)<3: pending.append('Pouco conteúdo textual foi encontrado. Envie documentação complementar ou revise a URL.')
+    
+    readiness_items=['publico','preco','beneficio','prova','cta']
+    readiness=sum(1 for key in readiness_items if signals[key])
+    readiness_pct=round(readiness/len(readiness_items)*100)
+    readiness_label='pronto para revisão de campanha' if readiness_pct>=80 else ('parcialmente preparado' if readiness_pct>=40 else 'precisa de informações')
+    next_steps=[]
+    for key,label in [('publico','Definir público prioritário'),('preco','Confirmar preço e condições'),('beneficio','Registrar benefícios verificáveis'),('prova','Adicionar evidências ou avaliações autorizadas'),('cta','Escolher uma chamada para ação')]:
+        if not signals[key]: next_steps.append(label)
+    content_angles=[]
+    if signals['beneficio']: content_angles.append('Benefícios descritos na fonte')
+    if signals['prova']: content_angles.append('Provas e confiança')
+    if signals['publico']: content_angles.append('Necessidades do público identificado')
+    if signals['cta']: content_angles.append('Próximo passo para o interessado')
+    if not content_angles: content_angles=['Apresentação objetiva do produto, após confirmação manual dos fatos']
+
+    return {
+      'product_name':name or 'Produto não identificado',
+      'product_type':product_type,
+      'summary':(evidence[0]['text'] if evidence else 'Não foi possível extrair texto útil das fontes.')[:500],
+      'confirmed':confirmed,'inferred':inferences,'pending':pending,
+      'sources':{'site':url,'zip_files':filenames[:80]},
+      'evidence_count':len(evidence),
+      'intelligence':{
+        'method':'Extração textual, classificação heurística, deduplicação e análise de sinais; sem modelo generativo externo.',
+        'campaign_readiness':{'score':readiness_pct,'label':readiness_label,'signals_found':readiness,'signals_total':len(readiness_items)},
+        'signals':signals,'recommended_next_steps':next_steps,'content_angles':content_angles,
+        'confidence_note':'As evidências indicam o que foi encontrado na fonte. Inferências e prontidão são sugestões para revisão humana, não validações de mercado.'
+      },
+      'method':'Análise estruturada de evidências e sinais textuais; sem modelo generativo externo nesta API.'
+    }
 
 @app.get('/health')
-def health(): return {'status':'ok','service':'DivulgaCerto Product Intelligence','version':'1.2.0'}
+def health(): return {'status':'ok','service':'Alcance Studio Inteligence API','version':'5.2','analysis':'evidence-based'}
 
 @app.post('/api/analyze')
 async def analyze_product(site_url: str|None=Form(default=None), file: UploadFile|None=File(default=None)):
@@ -171,7 +246,7 @@ from fastapi import Header
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
-ANALYTICS_DB = os.getenv('ANALYTICS_DB', '/var/data/divulgacerto_analytics.sqlite3')
+ANALYTICS_DB = os.getenv('ANALYTICS_DB', '/var/data/alcance_studio_analytics.sqlite3')
 
 def _db():
     os.makedirs(os.path.dirname(ANALYTICS_DB) or '.', exist_ok=True)
