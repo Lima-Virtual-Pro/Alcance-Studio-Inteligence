@@ -7,7 +7,7 @@
 const KEY='alcance-studio-commercial-v1';
 const $=(id)=>document.getElementById(id);
 const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>new Date().toISOString().slice(0,10);\nconst uid=()=>((globalThis.crypto&&typeof crypto.randomUUID==='function')?uid():'cw-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10));
+const today=()=>new Date().toISOString().slice(0,10);\nconst uid=()=>((globalThis.crypto&&typeof crypto.randomUUID==='function')?crypto.randomUUID():'cw-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10));
 const fresh=()=>({clients:[],campaigns:[]});
 let data=fresh();
 try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw&&Array.isArray(raw.clients)&&Array.isArray(raw.campaigns))data={clients:raw.clients.slice(0,500),campaigns:raw.campaigns.slice(0,1000)};}catch(_){}
