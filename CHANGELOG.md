@@ -1,3 +1,15 @@
+## 5.3.0 — Biblioteca editorial segmentada e inteligência local ampliada
+
+- Biblioteca local extraída para `alcance-editorial-library.js`, separada da interface para facilitar manutenção e testes.
+- Classificação contextual por seis segmentos: comércio, serviços, educação, tecnologia, saúde institucional e negócios.
+- Cada segmento fornece orientação editorial, sequência de desenvolvimento e chamada à ação apropriada.
+- Três abordagens mantidas: informativa, educativa e conversa.
+- Conteúdo factual continua limitado ao briefing fornecido; preços, datas, resultados, condições e características não são inventados.
+- Saúde institucional adota linguagem preventiva e responsável, sem diagnóstico ou tratamento individual.
+- Testes de regressão ampliados para classificação dos segmentos e salvaguardas factuais.
+
+**Limites:** a biblioteca é determinística e baseada em regras e termos; não é um LLM, não faz busca semântica nem valida fatos externos. A integração com modelo generativo permanece uma etapa separada, opcional e dependente de backend seguro. A execução do CI e testes no navegador precisam ser confirmados.
+
 # Histórico de versões
 
 ## 5.2.2 — Fluxo simples e biblioteca editorial local aprimorada
