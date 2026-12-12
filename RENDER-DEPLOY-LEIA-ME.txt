@@ -1,0 +1,18 @@
+ALCANCE STUDIO 5.1.7 — BACKEND E RENDER
+
+Estrutura:
+- render.yaml na raiz do repositório (Blueprint do Render).
+- backend/marketing-intelligence/api/analyzer_service.py (API FastAPI).
+- backend/marketing-intelligence/api/requirements-analyzer.txt (dependências).
+
+O Blueprint define rootDir=backend/marketing-intelligence/api.
+Conecte o Render ao repositório e use New > Blueprint para importar o render.yaml
+da raiz. Se estiver configurando um Web Service manualmente, use o mesmo Root
+Directory, Build Command e Start Command definidos no YAML.
+
+Não copie analyzer_service.py para a raiz: ele deve permanecer dentro de api,
+pois o rootDir do serviço aponta para essa pasta.
+
+O arquivo render.yaml não contém credenciais. Não coloque segredos no GitHub.
+A rota /health precisa ser testada após o deploy; a inclusão do arquivo não
+representa confirmação de implantação ou disponibilidade do serviço.
