@@ -81,4 +81,4 @@ def test_zip_rejects_invalid_payload():
 def test_health_reports_540():
     result = analyzer.health()
     assert result["status"] == "ok"
-    assert result["version"] == "5.4.0"
+    assert result["version"] == "5.4.1"
