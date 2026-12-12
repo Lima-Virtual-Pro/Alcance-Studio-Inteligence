@@ -232,7 +232,7 @@ def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
     confirmed=clean_confirmed[:30]
 
     patterns={
-      'publico':r'\b(público|publico|para quem|empreendedor|professor|aluno|empresa|profissional|família|familia)\b',
+      'publico':r'\b(públic[oa]s?|para quem|empreendedores?|professores?|alunos?|empresas?|profissionais?|famílias?|familias?)\b',
       'preco':r'\b(preço|preco|r\$|parcelamento|grátis|gratis|gratuito|mensalidade|assinatura)\b',
       'beneficio':r'\b(benefício|beneficio|resultado|economize|aumente|reduza|aprenda|melhore|ganhe tempo)\b',
       'prova':r'\b(depoimento|avaliação|avaliacao|case|estudo de caso|certificado|comprovado|clientes)\b',
