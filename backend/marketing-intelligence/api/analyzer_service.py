@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from bs4 import BeautifulSoup
 
-app = FastAPI(title="Alcance Studio Inteligence API", version="5.2.1")
+app = FastAPI(title="Alcance Studio Inteligence API", version="5.2.2")
 app.add_middleware(CORSMiddleware, allow_origins=["https://lima-virtual-pro.github.io", "https://motoforce.github.io", "https://onsitelimavirtual.github.io"], allow_methods=["POST", "GET"], allow_headers=["*"])
 MAX_ZIP = 50 * 1024 * 1024
 MAX_SITE = 2 * 1024 * 1024
@@ -225,7 +225,7 @@ def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
     }
 
 @app.get('/health')
-def health(): return {'status':'ok','service':'Alcance Studio Inteligence API','version':'5.2.1','analysis':'evidence-based'}
+def health(): return {'status':'ok','service':'Alcance Studio Inteligence API','version':'5.2.2','analysis':'evidence-based'}
 
 @app.post('/api/analyze')
 async def analyze_product(site_url: str|None=Form(default=None), file: UploadFile|None=File(default=None)):
