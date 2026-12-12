@@ -291,7 +291,7 @@ def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
     }
 
 @app.get('/health')
-def health(): return {'status':'ok','service':'Alcance Studio Inteligence API','version':'5.4.0','analysis':'evidence-based'}
+def health(): return {'status':'ok','service':'Alcance Studio Inteligence API','version':'5.4.1','analysis':'evidence-based'}
 
 @app.post('/api/analyze')
 async def analyze_product(site_url: str|None=Form(default=None), file: UploadFile|None=File(default=None)):
