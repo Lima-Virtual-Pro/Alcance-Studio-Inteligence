@@ -27,7 +27,7 @@ A análise V5.2 combina extração de texto, classificação, sinais comerciais,
 
 - O frontend usa a URL pública da API em `modules/inteligencia/config.js`.
 - A origem GitHub Pages `https://lima-virtual-pro.github.io` está incluída na política CORS da API.
-- Configure `DIVULGACERTO_WEBHOOK_SECRET` somente em Environment do serviço Render e no sistema remetente do webhook. Nunca coloque esse segredo no HTML, GitHub ou Supabase como chave pública.
+- Configure `ALCANCE_STUDIO_WEBHOOK_SECRET` somente em Environment do serviço Render e no sistema remetente do webhook. O nome legado `DIVULGACERTO_WEBHOOK_SECRET` continua aceito temporariamente para compatibilidade. Nunca coloque esse segredo no HTML, GitHub ou Supabase como chave pública.
 - A função de tracking usa SQLite no disco do serviço. Em plano sem disco persistente, os eventos podem ser perdidos em reinicializações. Para métricas comerciais duráveis, migrar eventos para banco persistente antes da homologação.
 
 ## Supabase
