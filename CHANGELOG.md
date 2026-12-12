@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 5.2.2 — Fluxo simples e biblioteca editorial local aprimorada
+
+- O fluxo principal de criação exige somente o assunto. A personalização foi agrupada em uma seção opcional.
+- Ação principal simplificada para criar conteúdo profissional.
+- Biblioteca local classifica o assunto em guia/tutorial, evento, oferta, comparativo ou tema geral.
+- Cada categoria utiliza estruturas próprias e orientações adequadas ao contexto.
+- As três versões geradas têm finalidades diferentes: informativa, educativa e conversa.
+- Público, tom, objetivo, fatos comprovados, campanha, formato, hashtags e descrição da imagem continuam disponíveis na personalização.
+- Quando não há fatos fornecidos, a biblioteca evita inventar preços, datas, benefícios, condições e resultados.
+- Módulo de inteligência e API identificados como 5.2.2.
+- Suíte de QA estático atualizada para a versão.
+
+**Limites:** a inteligência de geração é local, baseada em regras e biblioteca editorial. Não é um modelo generativo neural nem uma análise semântica avançada. As classificações são heurísticas; as verificações não comprovam fatos nem substituem revisão humana. A execução final da suíte e testes funcionais/deploy precisam ser confirmados.
+
 ## 5.2.1 — Qualidade editorial e geração contextual
 
 - Reestruturadas as três abordagens de legenda: informativa, educativa e convite à ação, com diferenças de organização e finalidade.
