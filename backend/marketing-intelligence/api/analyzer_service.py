@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from bs4 import BeautifulSoup
 
-app = FastAPI(title="Alcance Studio Inteligence API", version="5.4.0")
+app = FastAPI(title="Alcance Studio Inteligence API", version="5.4.1")
 app.add_middleware(CORSMiddleware, allow_origins=["https://lima-virtual-pro.github.io", "https://motoforce.github.io", "https://onsitelimavirtual.github.io"], allow_methods=["POST", "GET"], allow_headers=["*"])
 MAX_ZIP = 50 * 1024 * 1024
 MAX_SITE = 2 * 1024 * 1024
