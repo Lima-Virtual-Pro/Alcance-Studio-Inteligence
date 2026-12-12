@@ -19,12 +19,12 @@ test('scripts inline mantêm sintaxe JavaScript válida', () => {
   new Script(commercialSource);
 });
 
-test('versão 5.4.1 e módulo comercial estão identificados', () => {
-  assert.match(html, /5\.4\.1/);
+test('versão 5.4.2 e módulo comercial estão identificados', () => {
+  assert.match(html, /5\.4\.2/);
   assert.match(html, /alcance-commercial-workspace\.js/);
   assert.match(html, /Workspace comercial/);
   assert.match(html, /id="main-account-entry"/);
-  assert.match(html, /\.\/config\.js\?v=5\.4\.1/);
+  assert.match(html, /\.\/config\.js\?v=5\.4\.2/);
   assert.match(html, /window\.APP_CONFIG\?\.SUPABASE_URL/);
   assert.match(html, /id="auth-google"/);
 });
@@ -64,4 +64,19 @@ test('biblioteca gera três variantes e preserva salvaguardas factuais', () => {
   assert.ok(result.educativa.length > 80);
   assert.ok(result.convite.length > 80);
   assert.match(result.informativa, /não foram fornecidos dados específicos/i);
+});
+
+test('configuração Supabase fica recolhida e a conta usa configuração pública automática', () => {
+  assert.match(html, /<details id="cloud-admin-config">/);
+  assert.match(html, /type="password"[^>]*id="cloud-key"|id="cloud-key"[^>]*type="password"/);
+  assert.match(html, /publishedConfig&&configOk\(publishedConfig\)/);
+  assert.match(html, /id="cloud-login-form"/);
+});
+
+test('OAuth Google usa PKCE com Web Crypto e troca do authorization code', () => {
+  assert.match(html, /window\.crypto\.getRandomValues/);
+  assert.match(html, /window\.crypto\.subtle\.digest/);
+  assert.match(html, /grant_type=pkce/);
+  assert.match(html, /code_verifier/);
+  assert.match(html, /code_challenge_method/);
 });
