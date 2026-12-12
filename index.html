@@ -244,7 +244,7 @@ if(location.protocol==='https:' || location.protocol==='http:'){
 
 'use strict';
 (function(){
- const STORAGE_KEY='alcance-studio-v4';const LEGACY_KEY='alcance-studio-v3';const CLOUD_CONFIG_KEY='alcance-cloud-config-v2';const CLOUD_SESSION_KEY='alcance-cloud-session-v2';
+ const STORAGE_KEY='alcance-studio-v4';const LEGACY_KEY='alcance-studio-v3';const CLOUD_CONFIG_KEY='alcance-cloud-config-v2';const CLOUD_SESSION_KEY='alcance-cloud-session-v2';const GOOGLE_PKCE_KEY='alcance-google-pkce-v1';
  const defaultState=()=>({profile:{project:'Meu projeto',handle:''},posts:[],metrics:[],positivity:{enabled:true,theme:'variado',cta:'reflexao'}});
  const byId=(id)=>document.getElementById(id);
  const safeText=(v,max=3000)=>String(v==null?'':v).slice(0,max);
@@ -373,7 +373,7 @@ byId('review-close').addEventListener('click',()=>byId('review-dialog').close())
  const isUuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
  let cloudConfig=null,cloudSession=null,cloudUser=null,cloudSaving=false,cloudDirty=false,cloudTimer=null,cloudError='';
  try{cloudConfig=JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)||'null');cloudSession=JSON.parse(localStorage.getItem(CLOUD_SESSION_KEY)||'null');}catch(_){cloudConfig=null;cloudSession=null;} if(!cloudConfig&&window.APP_CONFIG?.SUPABASE_URL&&window.APP_CONFIG?.SUPABASE_ANON_KEY){cloudConfig={url:window.APP_CONFIG.SUPABASE_URL,key:window.APP_CONFIG.SUPABASE_ANON_KEY};}
-  try{consumeGoogleCallback();}catch(e){console.warn('Falha ao processar retorno Google:',e);}
+  const googleCallbackPromise=consumeGoogleCallback();
  function publicKey(k){if(k.startsWith('sb_publishable_'))return true;try{const sections=k.split('.');if(sections.length!==3)return false;const decoded=JSON.parse(atob(sections[1].replace(/-/g,'+').replace(/_/g,'/')));return decoded.role==='anon';}catch(_){return false;}}
  function configOk(c){if(!c||typeof c.key!=='string'||!c.key.trim()||c.key.length>600||!publicKey(c.key))return false;try{const u=new URL(c.url);return u.protocol==='https:'&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(u.origin);}catch(_){return false;}}
  function cloudHeaders(token,more={}){return {apikey:cloudConfig.key,...(token?{Authorization:'Bearer '+token}:{}),...more};}
@@ -381,20 +381,48 @@ byId('review-close').addEventListener('click',()=>byId('review-dialog').close())
  async function refreshSessionIfNeeded(){if(!cloudSession)throw Error('Faça login no Supabase.');if(Date.now()<Number(cloudSession.expires_at||0)*1000-90000)return;const token=cloudSession.refresh_token;if(!token)throw Error('Sessão expirada. Faça login novamente.');const result=await cloudRequest('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:token})},false);setSession(result);}
  function setSession(data){cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at||(Math.floor(Date.now()/1000)+data.expires_in)};try{localStorage.setItem(CLOUD_SESSION_KEY,JSON.stringify(cloudSession));}catch(_){notify('Não foi possível persistir a sessão.');}}
 
-  function consumeGoogleCallback(){
+  function base64Url(bytes){let binary='';for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');}
+  async function createPkcePair(){if(!window.crypto?.subtle||!window.crypto?.getRandomValues)throw Error('Este navegador não oferece criptografia segura para login. Abra o site por HTTPS.');const bytes=new Uint8Array(64);crypto.getRandomValues(bytes);const verifier=base64Url(bytes);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));return {verifier,challenge:base64Url(new Uint8Array(digest))};}
+  async function consumeGoogleCallback(){
     const hash=new URLSearchParams(location.hash.replace(/^#/,''));
     const params=new URLSearchParams(location.search);
     const error=hash.get('error_description')||params.get('error_description')||hash.get('error')||params.get('error');
-    if(error){setTimeout(()=>notify('Login Google não concluído: '+error),300);history.replaceState(null,'',location.pathname);return false;}
+    if(error){localStorage.removeItem(GOOGLE_PKCE_KEY);history.replaceState(null,'',location.pathname);setTimeout(()=>notify('Login Google não concluído: '+error),300);return false;}
     const access=hash.get('access_token'),refresh=hash.get('refresh_token');
     if(access&&refresh){setSession({access_token:access,refresh_token:refresh,expires_in:Number(hash.get('expires_in')||3600)});history.replaceState(null,'',location.pathname+location.search);return true;}
-    return false;
+    const code=params.get('code');
+    if(!code)return false;
+    try{
+      const saved=JSON.parse(localStorage.getItem(GOOGLE_PKCE_KEY)||'null');
+      if(!saved?.verifier||!saved?.createdAt||Date.now()-saved.createdAt>10*60*1000)throw Error('A tentativa de login expirou. Inicie o acesso Google novamente.');
+      const data=await cloudRequest('/auth/v1/token?grant_type=pkce',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:saved.verifier})},false);
+      if(!data?.access_token||!data?.refresh_token)throw Error('O Supabase não retornou uma sessão válida.');
+      setSession(data);localStorage.removeItem(GOOGLE_PKCE_KEY);
+      history.replaceState(null,'',location.pathname);
+      await initializeCloud();
+      if(cloudUser)notify('Login Google confirmado. Sua conta está conectada.');
+      else throw Error(cloudError||'A sessão foi recebida, mas não foi possível carregar sua conta.');
+      return true;
+    }catch(e){
+      localStorage.removeItem(GOOGLE_PKCE_KEY);
+      history.replaceState(null,'',location.pathname);
+      setTimeout(()=>notify('Não foi possível concluir o login Google: '+e.message),300);
+      return false;
+    }
   }
   async function cloudGoogleSignIn(){
     if(!configOk(cloudConfig)){notify('Configure primeiro a conexão Supabase.');return;}
     const btn=byId('auth-google');btn.disabled=true;
-    try{const redirectTo=location.origin+location.pathname;const u=new URL(cloudConfig.url+'/auth/v1/authorize');u.searchParams.set('provider','google');u.searchParams.set('redirect_to',redirectTo);u.searchParams.set('apikey',cloudConfig.key);u.searchParams.set('prompt','select_account');window.location.assign(u.toString());}
-    catch(e){notify('Não foi possível iniciar o Google: '+e.message);btn.disabled=false;}
+    try{
+      const pair=await createPkcePair();
+      localStorage.setItem(GOOGLE_PKCE_KEY,JSON.stringify({verifier:pair.verifier,createdAt:Date.now()}));
+      const redirectTo=location.origin+location.pathname;
+      const u=new URL(cloudConfig.url+'/auth/v1/authorize');
+      u.searchParams.set('provider','google');u.searchParams.set('redirect_to',redirectTo);
+      u.searchParams.set('apikey',cloudConfig.key);u.searchParams.set('prompt','select_account');
+      u.searchParams.set('code_challenge',pair.challenge);u.searchParams.set('code_challenge_method','s256');
+      window.location.assign(u.toString());
+    }catch(e){localStorage.removeItem(GOOGLE_PKCE_KEY);notify('Não foi possível iniciar o Google: '+e.message);btn.disabled=false;}
   }
 
  async function cloudSignIn(signup){if(signup&&!byId('signup-terms-accepted').checked){notify('Para criar uma conta, leia e aceite os Termos de Uso.');byId('signup-terms-accepted').focus();return;}const email=byId('auth-email').value.trim(),password=byId('auth-password').value;if(!email||password.length<6){notify('Informe e-mail e senha de ao menos 6 caracteres.');return;}const btn=signup?byId('auth-signup'):byId('auth-login');btn.disabled=true;try{const data=await cloudRequest(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})},false);if(!data.access_token){notify('Confira o e-mail de confirmação. Depois, faça login.');return;}setSession(data);await initializeCloud();notify('Login confirmado. Seus dados estão separados por conta.');}catch(e){notify('Não foi possível autenticar: '+e.message);}finally{btn.disabled=false;byId('auth-password').value='';}}
@@ -715,8 +743,8 @@ byId('positive-art-style').value=state.positivity?.design||'aurora';
  const cb=new URLSearchParams(location.search).get('instagram');
  if(cb){const message=cb==='conectado'?'Autorização Instagram recebida. Entre no Supabase para verificar sua conta.':'Autorização não concluída ou expirada. Tente conectar novamente.';setTimeout(()=>notify(message),250);try{const u=new URL(location.href);u.searchParams.delete('instagram');history.replaceState(null,'',u.href);}catch(_){}}
  window.AlcanceStudio4QA={validHttpsImage,isUuid,selectedDestination:destId};
- // Session revalidation after loading is intentionally asynchronous; local mode is available immediately.
- if(configOk(cloudConfig)&&cloudSession){initializeCloud();}
+ // Conclui primeiro o retorno OAuth (PKCE) e só então valida a sessão persistida.
+ googleCallbackPromise.then(async()=>{if(configOk(cloudConfig)&&cloudSession&&!cloudUser)await initializeCloud();renderCloudUi();}).catch(e=>{console.warn('Inicialização de autenticação falhou:',e);renderCloudUi();});
 
  setInterval(()=>{const before=state.posts.length;ensureDailyDraft();if(state.posts.length!==before)renderAll();},15*60*1000);
  if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js').catch(()=>{});}
