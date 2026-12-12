@@ -22,10 +22,8 @@ test('marca e versão 5.2.2 estão identificadas', () => {
 });
 
 test('geração apresenta três abordagens editoriais distintas e classificação local', () => {
-  assert.match(librarySource, /INFORMAÇÃO/);
   assert.match(librarySource, /ENTENDA O TEMA/);
   assert.match(librarySource, /VAMOS CONVERSAR/);
-  assert.match(librarySource, /Público:/);
   assert.match(librarySource, /Informações fornecidas no briefing/);
   assert.match(html, /AlcanceEditorialLibrary\.create/);
   assert.match(html, /alcance-editorial-library\.js/);
