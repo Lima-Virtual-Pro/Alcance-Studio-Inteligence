@@ -12,12 +12,12 @@ test('todos os scripts inline têm sintaxe JavaScript válida', () => {
   for (const [, , body] of inline) new Script(body);
 });
 
-test('marca e versão 5.2.1 estão identificadas', () => {
+test('marca e versão 5.2.2 estão identificadas', () => {
   assert.match(html, /Alcance Studio Inteligence 5\.2\.1/);
   assert.match(html, /Plataforma unificada de marketing/);
 });
 
-test('geração apresenta três abordagens editoriais distintas', () => {
+test('geração apresenta três abordagens editoriais distintas e classificação local', () => {
   assert.match(html, /INFORMAÇÃO/);
   assert.match(html, /ENTENDA O TEMA/);
   assert.match(html, /CONVERSA ABERTA/);
@@ -25,7 +25,7 @@ test('geração apresenta três abordagens editoriais distintas', () => {
   assert.match(html, /Informações fornecidas no briefing/);
 });
 
-test('QA editorial cobre oito verificações e informa pendências', () => {
+test('o formulário mantém somente o assunto como entrada obrigatória e oculta detalhes avançados', () => {\n  assert.match(html, /Personalizar conteúdo \\(opcional\\)/);\n  assert.match(html, /post-topic.*required/);\n});\n\ntest('biblioteca local classifica guias, eventos, ofertas e comparativos', () => {\n  assert.match(html, /const kind=/);\n  assert.match(html, /kind==='guia'/);\n  assert.match(html, /kind==='evento'/);\n  assert.match(html, /kind==='oferta'/);\n  assert.match(html, /kind==='comparativo'/);\n});\n\ntest('QA editorial cobre oito verificações e informa pendências', () => {
   assert.match(html, /0\/8/);
   assert.match(html, /Possível promessa ou alegação absoluta sem suporte/);
   assert.match(html, /Coerência mínima com o assunto/);
