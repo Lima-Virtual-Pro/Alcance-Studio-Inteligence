@@ -78,7 +78,7 @@ def test_zip_rejects_invalid_payload():
     assert exc.value.status_code == 400
 
 
-def test_health_reports_540():
+def test_health_reports_543():
     result = analyzer.health()
     assert result["status"] == "ok"
-    assert result["version"] == "5.4.1"
+    assert result["version"] == "5.4.3"
