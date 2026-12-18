@@ -1,3 +1,10 @@
+## 5.4.3 — Unificação dos motores e versão única
+
+- Unificada a versão de referência em frontend, módulo de inteligência, biblioteca editorial, workspace comercial, API e PWA.
+- Definida `backend/marketing-intelligence/api/analyzer_service.py` como única implementação canônica da API publicada pelo Render.
+- Removidas cópias antigas e divergentes do analisador.
+- Atualizados testes de saúde e workflows para a versão unificada.
+
 ## 5.4.0 — Workspace comercial para autônomos e pequenas operações
 
 - Adicionado Workspace comercial independente da área editorial existente.
