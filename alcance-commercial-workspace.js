@@ -1,4 +1,4 @@
-/* Alcance Studio 5.4.0 — Workspace comercial local
+/* Alcance Studio 5.4.3 — Workspace comercial local
  * Gestão leve de clientes, campanhas, aprovações e métricas informadas.
  * Os dados ficam no navegador deste dispositivo; não substitui sincronização cloud.
  */
@@ -22,7 +22,7 @@ function mount(){
  const section=document.createElement('section');
  section.className='view';section.id='view-commercial';section.setAttribute('aria-labelledby','commercial-title');
  section.innerHTML=`
- <div class="page-header"><div><div class="eyebrow">Alcance Studio 5.4.0</div><h1 class="page-title" id="commercial-title">Workspace comercial</h1><p class="description">Organize clientes, campanhas, aprovações e resultados em um fluxo simples. Os registros desta área são locais neste navegador.</p></div><span class="chip">Gestão operacional</span></div>
+ <div class="page-header"><div><div class="eyebrow">Alcance Studio 5.4.3</div><h1 class="page-title" id="commercial-title">Workspace comercial</h1><p class="description">Organize clientes, campanhas, aprovações e resultados em um fluxo simples. Os registros desta área são locais neste navegador.</p></div><span class="chip">Gestão operacional</span></div>
  <div class="stat-grid">
   <div class="card stat"><div class="stat-label">Clientes <span class="stat-icon">♙</span></div><div class="stat-value" id="cw-client-count">0</div><div class="stat-note">Perfis cadastrados</div></div>
   <div class="card stat"><div class="stat-label">Campanhas <span class="stat-icon">▤</span></div><div class="stat-value" id="cw-campaign-count">0</div><div class="stat-note">Registros totais</div></div>
@@ -92,5 +92,5 @@ function bind(){
  $('view-commercial').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cwStatus){const c=data.campaigns.find(x=>x.id===b.dataset.cwStatus);if(c){nextStage(c);save();render();}}if(b.dataset.cwDeleteClient){data.clients=data.clients.filter(x=>x.id!==b.dataset.cwDeleteClient);data.campaigns.forEach(c=>{if(c.clientId===b.dataset.cwDeleteClient)c.clientId='';});save();render();}if(b.dataset.cwDeleteCampaign){data.campaigns=data.campaigns.filter(x=>x.id!==b.dataset.cwDeleteCampaign);save();render();}});
  $('cw-export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({schema:1,exportedAt:new Date().toISOString(),...data},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='alcance-workspace-comercial.json';a.click();URL.revokeObjectURL(url);});
 }
-mount();if($('view-commercial')){bind();render();window.AlcanceCommercialWorkspace={version:'5.4.0',exportData:()=>JSON.parse(JSON.stringify(data)),refresh:render};}
+mount();if($('view-commercial')){bind();render();window.AlcanceCommercialWorkspace={version:'5.4.3',exportData:()=>JSON.parse(JSON.stringify(data)),refresh:render};}
 })();
