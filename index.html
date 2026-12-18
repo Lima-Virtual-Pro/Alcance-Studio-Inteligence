@@ -436,7 +436,20 @@ byId('review-close').addEventListener('click',()=>byId('review-dialog').close())
  byId('cloud-config-form').addEventListener('submit',e=>{e.preventDefault();const v={url:byId('cloud-url').value.trim().replace(/\/$/,''),key:byId('cloud-key').value.trim()};if(!configOk(v)||/service_role|sb_secret_/i.test(v.key)){notify('Informe URL Supabase e apenas chave pública publishable/anon.');return;}if(cloudUser){notify('Saia da conta antes de trocar de projeto.');return;}cloudConfig=v;cloudSession=null;localStorage.setItem(CLOUD_CONFIG_KEY,JSON.stringify(v));localStorage.removeItem(CLOUD_SESSION_KEY);renderCloudUi();notify('Projeto configurado. Entre com sua conta.');});
  byId('cloud-config-remove').addEventListener('click',()=>{if(cloudUser){notify('Saia da conta antes de desconectar.');return;}if(!confirm('Remover a URL e chave pública locais?'))return;cloudConfig=null;cloudSession=null;localStorage.removeItem(CLOUD_CONFIG_KEY);localStorage.removeItem(CLOUD_SESSION_KEY);renderCloudUi();});
  byId('main-account-entry').addEventListener('click',()=>{setView('settings');const target=configOk(cloudConfig)&&!cloudUser?byId('auth-email'):byId('cloud-url');if(target){target.focus({preventScroll:true});target.scrollIntoView({behavior:'smooth',block:'center'});}});
- function renderCloudUi(){const accountEntry=byId('main-account-entry');if(accountEntry)accountEntry.textContent=cloudUser?'Minha conta · conectado':'Entrar / Minha conta';byId('cloud-url').value=cloudConfig?.url||'';byId('cloud-key').value=cloudConfig?.key||'';byId('cloud-login-form').hidden=!configOk(cloudConfig)||!!cloudUser;byId('cloud-user-actions').hidden=!cloudUser;byId('cloud-user-email').textContent=cloudUser?.email||'';byId('session-indicator').textContent=cloudUser?'Nuvem · '+(cloudUser.email||'conectado'):'Modo local';byId('cloud-status').textContent=cloudUser?'Conectado ao Supabase com isolamento por conta. '+(cloudError?'ERRO: '+cloudError:'Sincronização ativa.'):(configOk(cloudConfig)?'Projeto configurado; faça login para acessar a nuvem.':'Uso local ativo. Conecte um projeto para login individual.');}
+ function renderCloudUi(){
+  const accountEntry=byId('main-account-entry');
+  if(accountEntry)accountEntry.textContent=cloudUser?'Minha conta · conectada':'Entrar / Minha conta';
+  byId('cloud-url').value=cloudConfig?.url||'';
+  byId('cloud-key').value=cloudConfig?.key||'';
+  byId('cloud-login-form').hidden=!configOk(cloudConfig)||!!cloudUser;
+  byId('cloud-user-actions').hidden=!cloudUser;
+  byId('cloud-user-email').textContent=cloudUser?.email||'';
+  const profile=byId('profile-handle');
+  if(profile)profile.textContent=cloudUser?(cloudUser.user_metadata?.full_name||cloudUser.user_metadata?.name||cloudUser.email||'Conta conectada'):'Visitante · não conectado';
+  const indicator=byId('session-indicator');
+  if(indicator){indicator.textContent=cloudUser?'✓ Conta conectada':'Modo local · sem login';indicator.classList.toggle('neutral',!cloudUser);indicator.title=cloudUser?.email||'Nenhuma sessão ativa';indicator.setAttribute('aria-live','polite');}
+  byId('cloud-status').textContent=cloudUser?'Conectado ao Supabase com isolamento por conta. '+(cloudError?'ERRO: '+cloudError:'Sincronização ativa.'):(configOk(cloudConfig)?'Projeto configurado; faça login para acessar a nuvem.':'Uso local ativo. Conecte um projeto para login individual.');
+}
  async function initializeCloud(){if(!cloudSession)return;try{const user=await cloudRequest('/auth/v1/user');if(!user?.id||!isUuid(user.id))throw Error('Sessão inválida.');cloudUser=user;cloudError='';const records=await cloudRequest('/rest/v1/alcance_workspaces?select=state&user_id=eq.'+encodeURIComponent(user.id)+'&limit=1',{headers:{Accept:'application/json'}});state=records.length?sanitizeState(records[0].state):defaultState();ensureDailyDraft();renderAll();await refreshQueue();await refreshAccounts();}catch(e){cloudUser=null;cloudError=e.message;cloudSession=null;localStorage.removeItem(CLOUD_SESSION_KEY);state=load();renderAll();notify('Conexão não iniciada: '+e.message);}}
  let saveEpoch=0;
  function queueCloudSave(){cloudDirty=true;saveEpoch++;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>flushCloudSave(),650);}
