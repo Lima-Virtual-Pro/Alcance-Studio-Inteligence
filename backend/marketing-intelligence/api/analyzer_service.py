@@ -1,4 +1,4 @@
-"""API do Alcance Studio Inteligence 5.4 para análise de sites e arquivos ZIP.
+"""API do Alcance Studio Inteligence 5.4.3 para análise de sites e arquivos ZIP.
 Não executa código recebido nem extrai arquivos para o sistema de arquivos.
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from bs4 import BeautifulSoup
 
-app = FastAPI(title="Alcance Studio Inteligence API", version="5.4.1")
+app = FastAPI(title="Alcance Studio Inteligence API", version="5.4.3")
 app.add_middleware(CORSMiddleware, allow_origins=["https://lima-virtual-pro.github.io", "https://motoforce.github.io", "https://onsitelimavirtual.github.io"], allow_methods=["POST", "GET"], allow_headers=["*"])
 MAX_ZIP = 50 * 1024 * 1024
 MAX_SITE = 2 * 1024 * 1024
@@ -291,7 +291,7 @@ def analyze(entries: list[dict], url: str|None, filenames: list[str]) -> dict:
     }
 
 @app.get('/health')
-def health(): return {'status':'ok','service':'Alcance Studio Inteligence API','version':'5.4.1','analysis':'evidence-based'}
+def health(): return {'status':'ok','service':'Alcance Studio Inteligence API','version':'5.4.3','analysis':'evidence-based'}
 
 @app.post('/api/analyze')
 async def analyze_product(site_url: str|None=Form(default=None), file: UploadFile|None=File(default=None)):
