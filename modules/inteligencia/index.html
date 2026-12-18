@@ -322,7 +322,23 @@ async function syncCampaigns(){
   }finally{cloudBusy=false;}
 }
 async function loadSupabaseClient(){let lastError;try{const mod=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");if(mod?.createClient)return mod.createClient;}catch(e){lastError=e;}for(const src of ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js","https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"]){try{await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error("Falha ao carregar "+src));document.head.appendChild(script);});if(window.supabase?.createClient)return window.supabase.createClient;}catch(e){lastError=e;}}throw lastError||new Error("Biblioteca Supabase indisponível");}
-function updateAuthUI(session){currentSession=session;const btn=$("login-btn");if(session){$("auth-status").textContent="Google conectado";btn.textContent="Sair";}else{$("auth-status").textContent="Não conectado";btn.textContent="Entrar com Google";}}
+function updateAuthUI(session){
+  currentSession=session;
+  const btn=$("login-btn"),status=$("auth-status");
+  if(session){
+    const user=session.user||{};
+    const label=user.user_metadata?.full_name||user.user_metadata?.name||user.email||"Conta conectada";
+    status.textContent="Conectado: "+label;
+    status.title=user.email||label;
+    status.setAttribute("aria-label","Conta autenticada: "+(user.email||label));
+    btn.textContent="Sair";
+  }else{
+    status.textContent="Não conectado";
+    status.removeAttribute("title");
+    status.setAttribute("aria-label","Nenhuma conta autenticada");
+    btn.textContent="Entrar com Google";
+  }
+}
 function emergencyLocalLogout(){try{const projectRef="xacuawtdrdqjoyxmkykg";localStorage.removeItem("sb-"+projectRef+"-auth-token");localStorage.removeItem("sb-"+projectRef+"-auth-token-code-verifier");sessionStorage.removeItem("sb-"+projectRef+"-auth-token-code-verifier");}catch(e){console.warn("Não foi possível limpar todos os dados locais da sessão:",e);}currentSession=null;updateAuthUI(null);$("cloud-status").textContent="Sessão local encerrada. Campanhas preservadas neste dispositivo.";toast("Sessão encerrada neste dispositivo.");}
 async function setupGoogleAuth(){
   const cfg=window.APP_CONFIG||{};
@@ -342,7 +358,7 @@ async function setupGoogleAuth(){
     if(error)throw error;
     updateAuthUI(data.session);
     btn.disabled=false;
-    if(data.session)await syncCampaigns();
+    if(data.session){updateAuthUI(data.session);await syncCampaigns();}
     btn.onclick=async()=>{
       if(btn.disabled)return;
       btn.disabled=true;
@@ -354,7 +370,7 @@ async function setupGoogleAuth(){
           $("cloud-status").textContent="Sessão encerrada neste dispositivo";
           toast("Você saiu da sua conta.");
         }else{
-          const{error:signInError}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:new URL("/Alcance-Studio-Instagram/modules/inteligencia/index.html","https://lima-virtual-pro.github.io").href}});
+          const{error:signInError}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:new URL("./",window.location.href).href,queryParams:{prompt:"select_account"}}});
           if(signInError)throw signInError;
         }
       }catch(e){
