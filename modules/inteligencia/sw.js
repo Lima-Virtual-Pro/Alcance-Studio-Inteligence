@@ -1,4 +1,4 @@
-const CACHE = "alcance-studio-static-v5-4-1";
+const CACHE = "alcance-studio-static-v5-4-3";
 const ASSETS = [
   "./",
   "./Alcance Studio-Android.html",
