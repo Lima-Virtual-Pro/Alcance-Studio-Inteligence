@@ -1,4 +1,4 @@
-/* Alcance Studio · Biblioteca editorial local 5.3
+/* Alcance Studio · Biblioteca editorial local 5.4.3
  * Regras determinísticas; não é LLM. Não inventa dados, preços, datas ou resultados.
  */
 (function(root){
@@ -33,5 +33,5 @@ function create(data={}){
  const suffix=String(data.tags||'').trim();const add=s=>suffix?s+'\n\n'+suffix:s;
  return {informativa:add(body),educativa:add(educational),convite:add(conversational),alt:data.visual?String(data.visual).trim().replace(/[.\s]+$/,'')+'.':'Pendente: descreva somente o que estiver visível na imagem final antes de publicar.',kind:segment.segment==='geral'?'tema':segment.segment,segment:segment.label};
 }
-root.AlcanceEditorialLibrary={version:'5.3.0',segments:SEGMENTS.map(s=>({id:s.id,label:s.label})),classify,create};
+root.AlcanceEditorialLibrary={version:'5.4.3',segments:SEGMENTS.map(s=>({id:s.id,label:s.label})),classify,create};
 })(typeof window!=='undefined'?window:globalThis);
