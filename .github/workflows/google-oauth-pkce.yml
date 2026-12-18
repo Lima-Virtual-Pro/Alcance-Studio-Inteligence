@@ -1,0 +1,22 @@
+name: Google OAuth PKCE regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'tests/google-oauth-pkce.test.mjs'
+      - '.github/workflows/google-oauth-pkce.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'tests/google-oauth-pkce.test.mjs'
+      - '.github/workflows/google-oauth-pkce.yml'
+jobs:
+  pkce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test tests/google-oauth-pkce.test.mjs
