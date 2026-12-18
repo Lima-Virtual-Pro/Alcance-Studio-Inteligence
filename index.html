@@ -382,7 +382,12 @@ byId('review-close').addEventListener('click',()=>byId('review-dialog').close())
  async function refreshSessionIfNeeded(){if(!cloudSession)throw Error('Faça login no Supabase.');if(Date.now()<Number(cloudSession.expires_at||0)*1000-90000)return;const token=cloudSession.refresh_token;if(!token)throw Error('Sessão expirada. Faça login novamente.');const result=await cloudRequest('/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:token})},false);setSession(result);}
  function setSession(data){cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at||(Math.floor(Date.now()/1000)+data.expires_in)};try{localStorage.setItem(CLOUD_SESSION_KEY,JSON.stringify(cloudSession));}catch(_){notify('Não foi possível persistir a sessão.');}}
 
-  function base64Url(bytes){let binary='';for(const b of bytes)binary+=String.fromCharCode(b);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');}
+  // RFC 7636: Base64URL sem padding para o code_verifier e code_challenge.
+  function base64Url(bytes){
+    let binary='';
+    for(const b of bytes) binary+=String.fromCharCode(b);
+    return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
   async function createPkcePair(){if(!window.crypto||!window.crypto.subtle||!window.crypto.getRandomValues)throw Error('Este navegador não oferece criptografia segura para login. Abra o site por HTTPS.');const bytes=new Uint8Array(64);window.crypto.getRandomValues(bytes);const verifier=base64Url(bytes);const digest=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));return {verifier,challenge:base64Url(new Uint8Array(digest))};}
   async function consumeGoogleCallback(){
     const hash=new URLSearchParams(location.hash.replace(/^#/,''));
