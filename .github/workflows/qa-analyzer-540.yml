@@ -1,11 +1,11 @@
-name: QA Analyzer 5.4.1
+name: QA Analyzer 5.4.3
 on:
   push:
     branches: [main]
     paths:
       - "backend/marketing-intelligence/api/**"
       - "tests/test_analyzer_540.py"
-      - ".github/workflows/qa-analyzer-540.yml"
+      - ".github/workflows/qa-analyzer-543.yml"
   workflow_dispatch:
 permissions:
   contents: read
