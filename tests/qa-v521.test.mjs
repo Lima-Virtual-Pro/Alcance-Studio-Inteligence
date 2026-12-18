@@ -73,6 +73,21 @@ test('configuração Supabase fica recolhida e a conta usa configuração públi
   assert.match(html, /id="cloud-login-form"/);
 });
 
+test('sessão do Supabase é compartilhada entre Inteligência e conta principal', () => {
+  assert.match(html, /sb-xacuawtdrdqjoyxmkykg-auth-token/);
+  assert.match(html, /function importSharedSupabaseSession\(\)/);
+  assert.match(html, /importSharedSupabaseSession\(\)/);
+  assert.match(html, /addEventListener\('storage'/);
+  assert.match(html, /localStorage\.removeItem\('sb-xacuawtdrdqjoyxmkykg-auth-token'\)/);
+});
+
+test('falha de workspace ou integrações não transforma usuário autenticado em visitante', () => {
+  assert.match(html, /Conta autenticada; espaço de trabalho indisponível/);
+  assert.match(html, /Fila não carregada; sessão mantida/);
+  assert.match(html, /Contas sociais não carregadas; sessão mantida/);
+  assert.match(html, /Sessão não validada:/);
+});
+
 test('OAuth Google usa PKCE com Web Crypto e troca do authorization code', () => {
   assert.match(html, /window\.crypto\.getRandomValues/);
   assert.match(html, /window\.crypto\.subtle\.digest/);
