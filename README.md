@@ -1,4 +1,4 @@
-# Alcance Studio Inteligence 5.2
+# Alcance Studio Inteligence 5.4.3
 
 Plataforma independente para análise de produtos e materiais, preparação de campanhas, organização editorial e acompanhamento de resultados informados pelo usuário.
 
@@ -21,7 +21,7 @@ Endpoints principais:
 - `GET /metrics/{campaign_id}`: agrega eventos registrados.
 - `POST /webhooks/conversion`: recebe conversões com cabeçalho `X-Webhook-Secret`.
 
-A análise V5.2 combina extração de texto, classificação, sinais comerciais, evidências, inferências e pendências. Não utiliza um modelo generativo externo nesta API e não deve ser apresentada como validação independente do produto. O usuário deve revisar os resultados.
+A análise V5.4.3 combina extração de texto, classificação, sinais comerciais, evidências, inferências e pendências. Não utiliza um modelo generativo externo nesta API e não deve ser apresentada como validação independente do produto. O usuário deve revisar os resultados.
 
 ## Configuração
 
